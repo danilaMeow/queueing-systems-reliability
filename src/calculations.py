@@ -145,6 +145,39 @@ def calculate_reliability(reliability: Reliability):
     }
 
 
+def calculate_deadline(queue: QueueSystem, mm1, mmn):
+    # получаем параметры системы
+    lam = queue.lam
+    mu = queue.mu
+    n = queue.n
+    deadline = queue.deadline
+
+    # Проверка допустимого времени ожидания
+    if deadline < 0:
+        raise ValueError("Дедлайн не может быть отрицательным")
+
+    # Вероятность нарушения дедлайна для M/M/1
+    p_mm1 = mm1["rho"] * math.exp(
+        -(mu - lam) * deadline
+    )
+
+    # Вероятность нарушения дедлайна для M/M/n
+    p_mmn = mmn["pwait"] * math.exp(
+        -(n * mu - lam) * deadline
+    )
+
+    # Вероятность соблюдения дедлайна
+    ok_mm1 = 1 - p_mm1
+    ok_mmn = 1 - p_mmn
+
+    return {
+        "p_mm1": p_mm1,
+        "p_mmn": p_mmn,
+        "ok_mm1": ok_mm1,
+        "ok_mmn": ok_mmn
+    }
+
+
 if __name__ == "__main__":
     # Параметры для сравнения M/M/1 и M/M/n
     queue = QueueSystem(
@@ -208,3 +241,24 @@ if __name__ == "__main__":
     print(f"Коэффициент простоя (Kп): {rel['kp']:.5f}")
     print(f"Готовность системы: {rel['availability_percent']:.2f} %")
     print(f"Простой из-за отказов: {rel['downtime_percent']:.2f} %")
+
+    print()
+
+    # Расчет вероятности нарушения дедлайна
+    deadline_results = calculate_deadline(queue, mm1, mmn)
+
+    print("Расчет вероятности нарушения дедлайна")
+    print()
+    print(f"Допустимое время ожидания (D): {queue.deadline:.3f} с")
+
+    print()
+    print("Система M/M/1")
+    print(f"Вероятность нарушения дедлайна: {deadline_results['p_mm1']:.6f}")
+    print(f"Вероятность нарушения дедлайна: {deadline_results['p_mm1'] * 100:.4f} %")
+    print(f"Вероятность соблюдения дедлайна: {deadline_results['ok_mm1'] * 100:.4f} %")
+
+    print()
+    print(f"Система M/M/{queue.n}")
+    print(f"Вероятность нарушения дедлайна: {deadline_results['p_mmn']:.6f}")
+    print(f"Вероятность нарушения дедлайна: {deadline_results['p_mmn'] * 100:.4f} %")
+    print(f"Вероятность соблюдения дедлайна: {deadline_results['ok_mmn'] * 100:.4f} %")
