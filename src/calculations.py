@@ -1,7 +1,7 @@
 ﻿
 import math
 
-from model import QueueSystem
+from model import QueueSystem, Reliability
 
 
 def calculate_mm1(queue: QueueSystem):
@@ -115,6 +115,36 @@ def calculate_mmn(queue: QueueSystem):
     }
 
 
+def calculate_reliability(reliability: Reliability):
+    # получаем исходные параметры надежности
+    mtbf = reliability.mtbf
+    mttr = reliability.mttr
+
+    # Проверка исходных параметров
+    if mtbf <= 0:
+        raise ValueError("MTBF должен быть больше нуля")
+
+    if mttr < 0:
+        raise ValueError("MTTR не может быть отрицательным")
+
+    # Коэффициент готовности системы
+    kg = mtbf / (mtbf + mttr)
+
+    # Коэффициент простоя системы
+    kp = mttr / (mtbf + mttr)
+
+    # Перевод коэффициентов в проценты
+    availability_percent = kg * 100
+    downtime_percent = kp * 100
+
+    return {
+        "kg": kg,
+        "kp": kp,
+        "availability_percent": availability_percent,
+        "downtime_percent": downtime_percent
+    }
+
+
 if __name__ == "__main__":
     # Параметры для сравнения M/M/1 и M/M/n
     queue = QueueSystem(
@@ -122,6 +152,12 @@ if __name__ == "__main__":
         mu=5,
         n=3,
         deadline=0.5
+    )
+
+    # Параметры надежности
+    reliability = Reliability(
+        mtbf=1000,
+        mttr=5
     )
 
     # Расчет одноканальной системы
@@ -158,3 +194,17 @@ if __name__ == "__main__":
     print(f"Время ожидания M/M/1: {mm1['wq']:.3f} с")
     print(f"Время ожидания M/M/{queue.n}: {mmn['wq']:.3f} с")
     print(f"Сокращение времени ожидания: {mm1['wq'] - mmn['wq']:.3f} с")
+
+    print()
+
+    # Расчет надежности системы
+    rel = calculate_reliability(reliability)
+
+    print("Расчет надежности системы")
+    print()
+    print(f"Среднее время между отказами (MTBF): {reliability.mtbf:.2f} ч")
+    print(f"Среднее время восстановления (MTTR): {reliability.mttr:.2f} ч")
+    print(f"Коэффициент готовности (Kг): {rel['kg']:.5f}")
+    print(f"Коэффициент простоя (Kп): {rel['kp']:.5f}")
+    print(f"Готовность системы: {rel['availability_percent']:.2f} %")
+    print(f"Простой из-за отказов: {rel['downtime_percent']:.2f} %")
